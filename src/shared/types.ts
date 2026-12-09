@@ -157,6 +157,11 @@ export interface SharePayload {
   url: string;
 }
 
+export interface SaveImagePayload {
+  url: string;
+  filename?: string;
+}
+
 export interface ErrorPayload {
   code: ErrorCode;
   message: string;
@@ -177,6 +182,7 @@ export type ComponentEvent =
   | { type: "attestationRequired"; payload: Record<string, unknown> }
   | { type: "close"; payload: Record<string, unknown> }
   | { type: "share"; payload: SharePayload }
+  | { type: "saveImage"; payload: SaveImagePayload }
   | { type: "error"; payload: ErrorPayload }
   | { type: "analytics"; payload: AnalyticsPayload };
 
@@ -215,6 +221,7 @@ export interface FititWidgetCallbacks {
   onTryOnCreated?: (payload: TryOnCreatedPayload) => void;
   onPermissionRequired?: (payload: PermissionRequiredPayload) => void;
   onShare?: (payload: SharePayload) => void;
+  onSaveImage?: (payload: SaveImagePayload) => void | Promise<void>;
   onAnalyticsEvent?: (payload: AnalyticsPayload) => void;
   onError?: (payload: ErrorPayload) => void;
   onClose?: () => void;
