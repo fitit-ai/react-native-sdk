@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildDispatchCameraPermissionGrantedScript,
   buildDispatchCommandScript,
+  buildDispatchDeviceOrientationScript,
   canDispatchAttestationToken,
   CommandQueue,
   parseComponentEvent,
@@ -20,6 +22,21 @@ describe("WebView bridge protocol (V1)", () => {
 
     const scopedScript = buildDispatchCommandScript(cmd, "https://app.fitit.ai");
     expect(scopedScript).toContain('"https://app.fitit.ai"');
+  });
+
+  it("builds safe device orientation and camera permission injection scripts", () => {
+    const orientationScript = buildDispatchDeviceOrientationScript({ beta: 2.5, gamma: -1.25 });
+    expect(orientationScript).toContain('new CustomEvent("fitit:deviceOrientation"');
+    expect(orientationScript).toContain('"beta":2.5');
+    expect(orientationScript).toContain('"gamma":-1.25');
+    expect(orientationScript.endsWith("true;")).toBe(true);
+
+    expect(buildDispatchDeviceOrientationScript({ beta: Number.NaN, gamma: 0 })).toBe("");
+    expect(buildDispatchDeviceOrientationScript({ beta: 0, gamma: Number.POSITIVE_INFINITY })).toBe("");
+
+    const permissionScript = buildDispatchCameraPermissionGrantedScript();
+    expect(permissionScript).toContain('new CustomEvent("fitit:cameraPermissionGranted")');
+    expect(permissionScript.endsWith("true;")).toBe(true);
   });
 
   it("blocks attestation token dispatch over HTTP or mismatched origins", () => {
