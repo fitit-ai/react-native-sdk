@@ -32,6 +32,8 @@ export {
   type ComponentCommandType,
   type ComponentEvent,
   type ComponentEventType,
+  type DeviceOrientationReading,
+  type DeviceOrientationSubscriber,
   type Environment,
   type ErrorCode,
   type ErrorPayload,

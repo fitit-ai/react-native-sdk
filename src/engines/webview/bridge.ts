@@ -1,4 +1,9 @@
-import type { ComponentCommand, ComponentEvent, ComponentEventType } from "../../shared/types.js";
+import type {
+  ComponentCommand,
+  ComponentEvent,
+  ComponentEventType,
+  DeviceOrientationReading,
+} from "../../shared/types.js";
 
 const VALID_EVENT_TYPES = new Set<ComponentEventType>([
   "ready",
@@ -76,6 +81,26 @@ export function buildDispatchCommandScript(command: ComponentCommand, targetOrig
   const serialized = JSON.stringify(serializeCommand(command));
   const originLiteral = JSON.stringify(targetOrigin);
   return `(function(){try{window.postMessage(${serialized},${originLiteral});}catch(e){}})();true;`;
+}
+
+/**
+ * Genera el snippet JS para entregar una lectura nativa de orientación (`beta`, `gamma` en grados)
+ * al widget dentro del WebView (fallback para iOS WKWebView donde `DeviceOrientationEvent` no funciona).
+ */
+export function buildDispatchDeviceOrientationScript(reading: DeviceOrientationReading): string {
+  if (!Number.isFinite(reading.beta) || !Number.isFinite(reading.gamma)) {
+    return "";
+  }
+  const detail = JSON.stringify({ beta: reading.beta, gamma: reading.gamma });
+  return `(function(){try{window.dispatchEvent(new CustomEvent("fitit:deviceOrientation",{detail:${detail}}));}catch(e){}})();true;`;
+}
+
+/**
+ * Genera el snippet JS para avisar al widget que el permiso nativo de cámara fue concedido
+ * y puede reintentar iniciar el stream automáticamente.
+ */
+export function buildDispatchCameraPermissionGrantedScript(): string {
+  return `(function(){try{window.dispatchEvent(new CustomEvent("fitit:cameraPermissionGranted"));}catch(e){}})();true;`;
 }
 
 /**
