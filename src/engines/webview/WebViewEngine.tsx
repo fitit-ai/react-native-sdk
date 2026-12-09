@@ -15,7 +15,12 @@ import {
   type FititWidgetRef,
   type Flow,
 } from "../../shared/types.js";
-import { buildDispatchCommandScript, CommandQueue, parseComponentEvent } from "./bridge.js";
+import {
+  buildDispatchCommandScript,
+  canDispatchAttestationToken,
+  CommandQueue,
+  parseComponentEvent,
+} from "./bridge.js";
 import { isFatalFailClosedError, validateReadyPayload, type EngineLifecycleState } from "./lifecycle.js";
 
 /**
@@ -64,8 +69,8 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     setLifecycle(next);
   }, []);
 
-  const dispatchNow = useCallback((command: ComponentCommand) => {
-    const script = buildDispatchCommandScript(command);
+  const dispatchNow = useCallback((command: ComponentCommand, targetOrigin = "*") => {
+    const script = buildDispatchCommandScript(command, targetOrigin);
     webViewRef.current?.injectJavaScript(script);
   }, []);
 
@@ -157,17 +162,29 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     });
   }, [appKey, dispatchNow, environment, hostCapabilities, language, storeId, theme]);
 
-  const handleAttestationRequest = useCallback(async () => {
-    const tokenPayload = await requestAttestationToken(getAttestationToken);
-    if (!tokenPayload) {
-      onError?.({
-        code: "attestationFailed",
-        message: "Unable to obtain app attestation token",
-      });
-      return;
-    }
-    dispatchNow({ type: "setAttestationToken", payload: tokenPayload });
-  }, [dispatchNow, getAttestationToken, onError]);
+  const handleAttestationRequest = useCallback(
+    async (eventUrl?: string) => {
+      const originCheck = canDispatchAttestationToken({ entryUrl, eventUrl });
+      if (!originCheck.allowed) {
+        onError?.({
+          code: "attestationFailed",
+          message: originCheck.reason,
+        });
+        return;
+      }
+
+      const tokenPayload = await requestAttestationToken(getAttestationToken);
+      if (!tokenPayload) {
+        onError?.({
+          code: "attestationFailed",
+          message: "Unable to obtain app attestation token",
+        });
+        return;
+      }
+      dispatchNow({ type: "setAttestationToken", payload: tokenPayload }, originCheck.targetOrigin);
+    },
+    [dispatchNow, entryUrl, getAttestationToken, onError],
+  );
 
   const handleMessage = useCallback(
     (nativeEvent: WebViewMessageEvent) => {
@@ -202,7 +219,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
           onPermissionRequired?.(event.payload);
           break;
         case "attestationRequired":
-          void handleAttestationRequest();
+          void handleAttestationRequest(nativeEvent.nativeEvent?.url);
           break;
         case "close":
           onClose?.();

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildDispatchCommandScript,
+  canDispatchAttestationToken,
   CommandQueue,
   parseComponentEvent,
   serializeCommand,
@@ -16,6 +17,39 @@ describe("WebView bridge protocol (V1)", () => {
     expect(script).toContain("window.postMessage");
     expect(script).toContain("tryOn");
     expect(script.endsWith("true;")).toBe(true);
+
+    const scopedScript = buildDispatchCommandScript(cmd, "https://app.fitit.ai");
+    expect(scopedScript).toContain('"https://app.fitit.ai"');
+  });
+
+  it("blocks attestation token dispatch over HTTP or mismatched origins", () => {
+    expect(
+      canDispatchAttestationToken({
+        entryUrl: "https://app.fitit.ai/app/v1/app.html",
+        eventUrl: "https://app.fitit.ai/app/v1/app.html?sku=123",
+      }),
+    ).toEqual({ allowed: true, targetOrigin: "https://app.fitit.ai" });
+
+    expect(
+      canDispatchAttestationToken({
+        entryUrl: "http://preview.example.com/app.html",
+        eventUrl: "http://preview.example.com/app.html",
+      }).allowed,
+    ).toBe(false);
+
+    expect(
+      canDispatchAttestationToken({
+        entryUrl: "https://app.fitit.ai/app/v1/app.html",
+        eventUrl: "https://evil.example.com/phish",
+      }).allowed,
+    ).toBe(false);
+
+    expect(
+      canDispatchAttestationToken({
+        entryUrl: "https://app.fitit.ai/app/v1/app.html",
+        eventUrl: undefined,
+      }).allowed,
+    ).toBe(false);
   });
 
   it("parses valid V1 events and rejects malformed or unknown messages", () => {

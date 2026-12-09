@@ -22,12 +22,60 @@ export function serializeCommand(command: ComponentCommand): string {
 }
 
 /**
+ * Extrae el origin (`scheme://host[:port]`) de una URL válida.
+ */
+export function extractOrigin(url: unknown): string | null {
+  if (typeof url !== "string" || url.trim().length === 0) return null;
+  try {
+    const parsed = new URL(url);
+    if (!parsed.origin || parsed.origin === "null") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifica que la URL use HTTPS para poder enviar tokens de attestation de forma segura.
+ */
+export function isSecureAttestationOrigin(url: unknown): boolean {
+  if (typeof url !== "string" || url.trim().length === 0) return false;
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Valida que el documento que solicita attestation corresponda al mismo origin HTTPS
+ * configurado para el widget, evitando fugas de tokens sobre HTTP o hacia otros orígenes.
+ */
+export function canDispatchAttestationToken(params: {
+  entryUrl: string;
+  eventUrl?: string;
+}): { allowed: true; targetOrigin: string } | { allowed: false; reason: string } {
+  const expectedOrigin = extractOrigin(params.entryUrl);
+  if (!expectedOrigin || !isSecureAttestationOrigin(params.entryUrl)) {
+    return { allowed: false, reason: "Attestation requires an HTTPS widget entry URL" };
+  }
+
+  const senderOrigin = extractOrigin(params.eventUrl);
+  if (!senderOrigin || senderOrigin !== expectedOrigin) {
+    return { allowed: false, reason: "Attestation request origin does not match widget origin" };
+  }
+
+  return { allowed: true, targetOrigin: expectedOrigin };
+}
+
+/**
  * Genera el snippet JS seguro para despachar un `MessageEvent` dentro del WebView
  * (compatible con WKWebView en iOS y WebView en Android 9+).
  */
-export function buildDispatchCommandScript(command: ComponentCommand): string {
+export function buildDispatchCommandScript(command: ComponentCommand, targetOrigin = "*"): string {
   const serialized = JSON.stringify(serializeCommand(command));
-  return `(function(){try{window.postMessage(${serialized},"*");}catch(e){}})();true;`;
+  const originLiteral = JSON.stringify(targetOrigin);
+  return `(function(){try{window.postMessage(${serialized},${originLiteral});}catch(e){}})();true;`;
 }
 
 /**

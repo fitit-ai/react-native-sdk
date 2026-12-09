@@ -1,5 +1,13 @@
 export { WebViewEngine } from "./WebViewEngine.js";
-export { CommandQueue, buildDispatchCommandScript, parseComponentEvent, serializeCommand } from "./bridge.js";
+export {
+  CommandQueue,
+  buildDispatchCommandScript,
+  canDispatchAttestationToken,
+  extractOrigin,
+  isSecureAttestationOrigin,
+  parseComponentEvent,
+  serializeCommand,
+} from "./bridge.js";
 export {
   isContractVersionCompatible,
   isFatalFailClosedError,
