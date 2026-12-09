@@ -281,8 +281,18 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
           void handleNativeShare(event.payload, onShare);
           break;
         case "saveImage":
+          if (!event.payload?.url || typeof event.payload.url !== "string" || event.payload.url.trim().length === 0) {
+            break;
+          }
           if (onSaveImage) {
-            void onSaveImage(event.payload);
+            void Promise.resolve()
+              .then(() => onSaveImage(event.payload))
+              .catch((error: unknown) => {
+                onError?.({
+                  code: "unknown",
+                  message: error instanceof Error ? error.message : "Failed to save image",
+                });
+              });
           } else {
             void handleNativeShare({ url: event.payload.url }, onShare);
           }
