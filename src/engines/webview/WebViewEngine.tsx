@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { WebViewErrorEvent, WebViewHttpErrorEvent } from "react-native-webview/lib/WebViewTypes";
 import { requestAttestationToken } from "../../shared/attestation.js";
@@ -16,12 +16,28 @@ import {
   type Flow,
 } from "../../shared/types.js";
 import {
+  buildDispatchCameraPermissionGrantedScript,
   buildDispatchCommandScript,
+  buildDispatchDeviceOrientationScript,
   canDispatchAttestationToken,
   CommandQueue,
   parseComponentEvent,
 } from "./bridge.js";
 import { isFatalFailClosedError, validateReadyPayload, type EngineLifecycleState } from "./lifecycle.js";
+
+const ORIENTATION_THROTTLE_MS = 33;
+
+async function ensureAndroidCameraPermission(): Promise<boolean> {
+  if (Platform.OS !== "android") return true;
+  try {
+    const alreadyGranted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA);
+    if (alreadyGranted) return true;
+    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+    return result === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Motor Plan A: envuelve `fitit-script` en modo app dentro de un WebView
@@ -37,6 +53,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     theme,
     widgetUrl,
     getAttestationToken,
+    subscribeDeviceOrientation,
     readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
     style,
     testID,
@@ -124,10 +141,35 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     }
   }, [sendCommand, sku]);
 
+  // Puentea lecturas nativas de orientación (beta/gamma) al WebView para el nivel de la cámara.
+  useEffect(() => {
+    if (lifecycle !== "ready" || !subscribeDeviceOrientation) return;
+
+    let lastSentAt = 0;
+    const unsubscribe = subscribeDeviceOrientation((reading) => {
+      const now = Date.now();
+      if (now - lastSentAt < ORIENTATION_THROTTLE_MS) return;
+      const script = buildDispatchDeviceOrientationScript(reading);
+      if (!script) return;
+      lastSentAt = now;
+      webViewRef.current?.injectJavaScript(script);
+    });
+
+    return () => {
+      unsubscribe?.();
+    };
+  }, [lifecycle, subscribeDeviceOrientation]);
+
   useImperativeHandle(
     ref,
     () => ({
       open(flow: Flow) {
+        if (flow === "addProduct" && Platform.OS === "android") {
+          void ensureAndroidCameraPermission().then(() => {
+            sendCommand({ type: "open", payload: { flow } });
+          });
+          return;
+        }
         sendCommand({ type: "open", payload: { flow } });
       },
       close() {
@@ -216,7 +258,17 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
           onTryOnCreated?.(event.payload);
           break;
         case "permissionRequired":
-          onPermissionRequired?.(event.payload);
+          if (event.payload.permission === "camera" && Platform.OS === "android") {
+            void ensureAndroidCameraPermission().then((granted) => {
+              if (granted) {
+                webViewRef.current?.injectJavaScript(buildDispatchCameraPermissionGrantedScript());
+              } else {
+                onPermissionRequired?.(event.payload);
+              }
+            });
+          } else {
+            onPermissionRequired?.(event.payload);
+          }
           break;
         case "attestationRequired":
           void handleAttestationRequest(nativeEvent.nativeEvent?.url);
@@ -272,7 +324,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
         domStorageEnabled
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
-        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
+        mediaCapturePermissionGrantType="grant"
         allowsBackForwardNavigationGestures={false}
         originWhitelist={["https://*", "http://*"]}
         onLoadEnd={handleLoadEnd}

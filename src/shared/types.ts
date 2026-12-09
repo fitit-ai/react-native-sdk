@@ -193,6 +193,20 @@ export interface FititWidgetRef {
 
 export type AttestationTokenProvider = () => Promise<SetAttestationTokenPayload | null>;
 
+export interface DeviceOrientationReading {
+  /** Front-to-back tilt in degrees (0° = parallel to floor, matching DeviceOrientationEvent.beta). */
+  beta: number;
+  /** Left-to-right tilt in degrees (0° = parallel to floor, matching DeviceOrientationEvent.gamma). */
+  gamma: number;
+}
+
+/**
+ * Optional subscription to native device orientation readings (beta/gamma in degrees).
+ * Used on platforms where WebView cannot access DeviceOrientationEvent (e.g. iOS WKWebView).
+ * Returns an unsubscribe function.
+ */
+export type DeviceOrientationSubscriber = (onReading: (reading: DeviceOrientationReading) => void) => () => void;
+
 export interface FititWidgetCallbacks {
   onReady?: (payload: ReadyPayload) => void;
   onSizeRecommended?: (payload: SizeRecommendedPayload) => void;
@@ -219,6 +233,8 @@ export interface FititWidgetProps extends FititWidgetCallbacks {
   widgetUrl?: string;
   /** Optional provider for Firebase App Check (App Attest / Play Integrity) tokens. */
   getAttestationToken?: AttestationTokenProvider;
+  /** Optional native device orientation stream (beta/gamma in degrees) for camera leveling. */
+  subscribeDeviceOrientation?: DeviceOrientationSubscriber;
   /** Timeout in ms to wait for `ready` before failing closed. Defaults to 10000 ms. */
   readyTimeoutMs?: number;
   /** Optional custom container style. */
