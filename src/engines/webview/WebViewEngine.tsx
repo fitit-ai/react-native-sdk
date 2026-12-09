@@ -324,7 +324,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
         domStorageEnabled
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
-        mediaCapturePermissionGrantType="grant"
+        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         allowsBackForwardNavigationGestures={false}
         originWhitelist={["https://*", "http://*"]}
         onLoadEnd={handleLoadEnd}
