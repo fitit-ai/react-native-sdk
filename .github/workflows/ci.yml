@@ -1,48 +1,43 @@
-name: Fitit React Native SDK CI
+name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  build:
+  ci:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: yarn
-          registry-url: https://npm.pkg.github.com
-          scope: "@fitit-ai"
 
-      - run: yarn install --frozen-lockfile
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
 
-      - run: yarn format:check
+      - name: Format check
+        run: yarn format:check
 
-      - run: yarn lint
+      - name: Lint
+        run: yarn lint
 
-      - run: yarn test
+      - name: Run tests
+        run: yarn test
 
-      - run: yarn build
-
-      - name: Publish to GitHub Packages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          PACKAGE_NAME=$(node -p "require('./package.json').name")
-          PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          if npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version 2>/dev/null; then
-            echo "Version ${PACKAGE_VERSION} already published, skipping."
-          else
-            npm publish
-          fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.FITIT_PACKAGES_TOKEN }}
+      - name: Build
+        run: yarn build
