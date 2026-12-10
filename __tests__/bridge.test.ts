@@ -81,6 +81,17 @@ describe("WebView bridge protocol (V1)", () => {
       payload: { contractVersion: "1.0.0", capabilities: ["camera"], flows: ["knowMySize"] },
     });
 
+    const saveImage = parseComponentEvent(
+      JSON.stringify({
+        type: "saveImage",
+        payload: { url: "https://cdn.fitit.ai/try-on.jpg", filename: "try-on.jpg" },
+      }),
+    );
+    expect(saveImage).toEqual({
+      type: "saveImage",
+      payload: { url: "https://cdn.fitit.ai/try-on.jpg", filename: "try-on.jpg" },
+    });
+
     expect(parseComponentEvent("{invalid json")).toBeNull();
     expect(parseComponentEvent(JSON.stringify({ type: "unknownEvent", payload: {} }))).toBeNull();
     expect(parseComponentEvent(null)).toBeNull();

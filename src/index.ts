@@ -66,6 +66,7 @@ export {
   type ProductAddedPayload,
   type ReadyPayload,
   type RecommendationStatus,
+  type SaveImagePayload,
   type SetAttestationTokenPayload,
   type SetProductPayload,
   type SharePayload,
