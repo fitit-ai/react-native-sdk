@@ -64,6 +64,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     onTryOnCreated,
     onPermissionRequired,
     onShare,
+    onSaveImage,
     onAnalyticsEvent,
     onError,
     onClose,
@@ -279,6 +280,23 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
         case "share":
           void handleNativeShare(event.payload, onShare);
           break;
+        case "saveImage":
+          if (!event.payload?.url || typeof event.payload.url !== "string" || event.payload.url.trim().length === 0) {
+            break;
+          }
+          if (onSaveImage) {
+            void Promise.resolve()
+              .then(() => onSaveImage(event.payload))
+              .catch((error: unknown) => {
+                onError?.({
+                  code: "unknown",
+                  message: error instanceof Error ? error.message : "Failed to save image",
+                });
+              });
+          } else {
+            void handleNativeShare({ url: event.payload.url }, onShare);
+          }
+          break;
         case "analytics":
           onAnalyticsEvent?.(event.payload);
           break;
@@ -302,6 +320,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
       onPermissionRequired,
       onProductAdded,
       onReady,
+      onSaveImage,
       onShare,
       onSizeRecommended,
       onTryOnCreated,

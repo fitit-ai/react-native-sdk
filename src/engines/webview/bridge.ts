@@ -15,6 +15,7 @@ const VALID_EVENT_TYPES = new Set<ComponentEventType>([
   "attestationRequired",
   "close",
   "share",
+  "saveImage",
   "error",
   "analytics",
 ]);
