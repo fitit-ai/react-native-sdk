@@ -17,6 +17,8 @@ import { reportSdkError } from "../src/shared/telemetry.js";
 
 describe("shared SDK utilities", () => {
   it("resolves environment URLs and custom overrides", () => {
+    expect(resolveWidgetUrl("production")).toBe("https://cdn.fitit.ai/prod/latest/app.html");
+    expect(resolveWidgetUrl("staging")).toBe("https://cdn.fitit.ai/staging/app.html");
     expect(resolveWidgetUrl("production")).toBe(DEFAULT_APP_URLS.production);
     expect(resolveWidgetUrl("staging")).toBe(DEFAULT_APP_URLS.staging);
     expect(resolveWidgetUrl("staging", "https://localhost:3002/app.html")).toBe("https://localhost:3002/app.html");

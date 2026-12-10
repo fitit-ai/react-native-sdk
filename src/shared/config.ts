@@ -1,8 +1,8 @@
 import type { Capability, Environment } from "./types.js";
 
 export const DEFAULT_APP_URLS: Record<Environment, string> = {
-  production: "https://app.fitit.ai/app/v1/app.html",
-  staging: "https://staging-app.fitit.ai/app/v1/app.html",
+  production: "https://cdn.fitit.ai/prod/latest/app.html",
+  staging: "https://cdn.fitit.ai/staging/app.html",
 };
 
 export const DEFAULT_REPORT_ERROR_URLS: Record<Environment, string> = {
