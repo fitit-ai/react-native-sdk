@@ -40,8 +40,8 @@ async function ensureAndroidCameraPermission(): Promise<boolean> {
 }
 
 /**
- * Motor Plan A: envuelve `fitit-script` en modo app dentro de un WebView
- * implementando `@fitit-ai/mobile-contract` V1 y fail-closed.
+ * Motor WebView: embebe el widget de Fitit en modo app dentro de un WebView
+ * implementando el contrato móvil V1 con manejo fail-closed.
  */
 export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(function WebViewEngine(props, ref) {
   const {

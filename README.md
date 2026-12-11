@@ -39,8 +39,12 @@ export function ProductFitit({ sku }: { sku: string }) {
 }
 ```
 
+## Documentation
+
+Full installation, permissions, props, and callbacks reference: [docs.fitit.ai/fitit-sdk/react-native](https://docs.fitit.ai/fitit-sdk/react-native).
+
 ## Architecture
 
-- Public API (`FititWidget`, `FititWidgetRef`, `FititWidgetProps`) is implementation-agnostic and follows `@fitit-ai/mobile-contract` V1.
+- Public API (`FititWidget`, `FititWidgetRef`, `FititWidgetProps`) is engine-agnostic and implements the Fitit Mobile Contract V1.
 - `src/shared/` holds contract types, environment configuration, App Check attestation adapter, native share/permission helpers, and fail-closed `reportSdkError` reporting.
-- `src/engines/webview/` implements the WebView engine (Plan A). A future native engine (Plan B) can live under `src/engines/native/` behind the same `<FititWidget />` interface.
+- `src/engines/webview/` implements the WebView engine behind the `<FititWidget />` interface.
