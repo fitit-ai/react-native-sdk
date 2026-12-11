@@ -23,7 +23,7 @@ describe("shared SDK utilities", () => {
     expect(resolveWidgetUrl("staging")).toBe(DEFAULT_APP_URLS.staging);
     expect(resolveWidgetUrl("staging", "https://localhost:3002/app.html")).toBe("https://localhost:3002/app.html");
     expect(resolveReportSdkErrorUrl("staging")).toContain("fitit-staging");
-    expect(resolveReportSdkErrorUrl("production")).toContain("fitit-production");
+    expect(resolveReportSdkErrorUrl("production")).toContain("fitit-a5bde");
   });
 
   it("announces attestation capability only when provider is supplied", () => {
@@ -52,8 +52,8 @@ describe("shared SDK utilities", () => {
   it("posts structured non-PII payload to reportSdkError", async () => {
     const mockFetch = vi.fn().mockResolvedValue({ ok: true }) as unknown as typeof fetch;
     const ok = await reportSdkError({
-      storeId: "store-ripley",
-      appKey: "rk_staging_1",
+      storeId: "store-example",
+      appKey: "ak_staging_example",
       environment: "staging",
       code: "unsupportedWebView",
       message: "Timeout waiting for ready",
@@ -66,7 +66,7 @@ describe("shared SDK utilities", () => {
     const [url, init] = (mockFetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(url).toContain("reportSdkError");
     const parsed = JSON.parse(init.body);
-    expect(parsed.data.storeId).toBe("store-ripley");
+    expect(parsed.data.storeId).toBe("store-example");
     expect(parsed.data.code).toBe("unsupportedWebView");
     expect(parsed.data.context.channel).toBe("app");
     expect(parsed.data.context.platform).toBe("android");

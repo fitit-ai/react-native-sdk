@@ -6,7 +6,7 @@ export const DEFAULT_APP_URLS: Record<Environment, string> = {
 };
 
 export const DEFAULT_REPORT_ERROR_URLS: Record<Environment, string> = {
-  production: "https://us-central1-fitit-production.cloudfunctions.net/reportSdkError",
+  production: "https://us-central1-fitit-a5bde.cloudfunctions.net/reportSdkError",
   staging: "https://us-central1-fitit-staging.cloudfunctions.net/reportSdkError",
 };
 
