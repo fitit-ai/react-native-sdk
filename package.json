@@ -1,8 +1,12 @@
 {
   "name": "@fitit-ai/react-native-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fitit SDK for React Native apps (size recommendation, size table, virtual closet, garment camera, and virtual try-on)",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fitit-ai/react-native-sdk.git"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",

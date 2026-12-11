@@ -4,7 +4,7 @@ export type OpenEnum<T extends string> = T | (string & {});
 
 export const CONTRACT_VERSION = "1.0.0" as const;
 export const CONTRACT_MAJOR = 1 as const;
-export const SDK_VERSION = "0.1.0" as const;
+export const SDK_VERSION = "0.1.1" as const;
 
 export const ENVIRONMENTS = ["production", "staging"] as const;
 export type Environment = (typeof ENVIRONMENTS)[number];
