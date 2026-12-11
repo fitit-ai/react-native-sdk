@@ -4,8 +4,8 @@ import type { FititWidgetProps, FititWidgetRef } from "./shared/types.js";
 
 /**
  * Componente público `<FititWidget />` (agnóstico del motor interno).
- * Hoy delega en `WebViewEngine` (Plan A); un futuro motor nativo (Plan B)
- * se conectará aquí sin cambiar la API de las apps integradoras.
+ * Delega en `WebViewEngine` y permite conectar motores futuros
+ * sin cambiar la API de las apps integradoras.
  */
 export const FititWidget = forwardRef<FititWidgetRef, FititWidgetProps>(function FititWidget(props, ref) {
   const { engine = "webview", onError } = props;
