@@ -26,6 +26,7 @@ import {
   buildDispatchDeviceOrientationScript,
   canDispatchAttestationToken,
   CommandQueue,
+  isSameWidgetOrigin,
   parseComponentEvent,
 } from "./bridge.js";
 import { isFatalFailClosedError, validateReadyPayload, type EngineLifecycleState } from "./lifecycle.js";
@@ -286,6 +287,9 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
           break;
         case "permissionRequired":
           if (event.payload.status === "blocked") {
+            if (!isSameWidgetOrigin(entryUrl, nativeEvent.nativeEvent?.url)) {
+              break;
+            }
             if (event.payload.permission === "camera") {
               pendingCameraSettingsReturnRef.current = true;
             }
@@ -343,6 +347,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     },
     [
       dispatchNow,
+      entryUrl,
       failClosed,
       handleAttestationRequest,
       onAnalyticsEvent,
