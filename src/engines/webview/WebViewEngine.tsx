@@ -1,9 +1,14 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
+import { AppState, type AppStateStatus, Platform, StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { WebViewErrorEvent, WebViewHttpErrorEvent } from "react-native-webview/lib/WebViewTypes";
 import { requestAttestationToken } from "../../shared/attestation.js";
 import { DEFAULT_READY_TIMEOUT_MS, resolveHostCapabilities, resolveWidgetUrl } from "../../shared/config.js";
+import {
+  checkAndroidCameraPermission,
+  ensureAndroidCameraPermission,
+  openDeviceSettings,
+} from "../../shared/permissions.js";
 import { handleNativeShare } from "../../shared/share.js";
 import { reportSdkError } from "../../shared/telemetry.js";
 import {
@@ -21,23 +26,12 @@ import {
   buildDispatchDeviceOrientationScript,
   canDispatchAttestationToken,
   CommandQueue,
+  isSameWidgetOrigin,
   parseComponentEvent,
 } from "./bridge.js";
 import { isFatalFailClosedError, validateReadyPayload, type EngineLifecycleState } from "./lifecycle.js";
 
 const ORIENTATION_THROTTLE_MS = 33;
-
-async function ensureAndroidCameraPermission(): Promise<boolean> {
-  if (Platform.OS !== "android") return true;
-  try {
-    const alreadyGranted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA);
-    if (alreadyGranted) return true;
-    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
-    return result === PermissionsAndroid.RESULTS.GRANTED;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Motor WebView: embebe el widget de Fitit en modo app dentro de un WebView
@@ -75,6 +69,8 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
   const [lifecycle, setLifecycle] = useState<EngineLifecycleState>("loading");
   const lifecycleRef = useRef<EngineLifecycleState>("loading");
   const lastSkuRef = useRef<string>(sku);
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const pendingCameraSettingsReturnRef = useRef<boolean>(false);
 
   const entryUrl = useMemo(() => resolveWidgetUrl(environment, widgetUrl), [environment, widgetUrl]);
   const hostCapabilities = useMemo(
@@ -160,6 +156,37 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
       unsubscribe?.();
     };
   }, [lifecycle, subscribeDeviceOrientation]);
+
+  // Al volver de Settings del dispositivo, reintenta iniciar la cámara en el WebView
+  // para que el usuario recupere el flujo automáticamente tras otorgar el permiso.
+  useEffect(() => {
+    if (lifecycle !== "ready") return;
+
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      const wasBackground = appStateRef.current === "background" || appStateRef.current === "inactive";
+      appStateRef.current = nextState;
+
+      if (!wasBackground || nextState !== "active" || !pendingCameraSettingsReturnRef.current) {
+        return;
+      }
+
+      pendingCameraSettingsReturnRef.current = false;
+
+      if (Platform.OS === "android") {
+        void checkAndroidCameraPermission().then((granted) => {
+          if (granted) {
+            webViewRef.current?.injectJavaScript(buildDispatchCameraPermissionGrantedScript());
+          }
+        });
+      } else {
+        webViewRef.current?.injectJavaScript(buildDispatchCameraPermissionGrantedScript());
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [lifecycle]);
 
   useImperativeHandle(
     ref,
@@ -259,12 +286,21 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
           onTryOnCreated?.(event.payload);
           break;
         case "permissionRequired":
-          if (event.payload.permission === "camera" && Platform.OS === "android") {
-            void ensureAndroidCameraPermission().then((granted) => {
-              if (granted) {
+          if (event.payload.status === "blocked") {
+            if (!isSameWidgetOrigin(entryUrl, nativeEvent.nativeEvent?.url)) {
+              break;
+            }
+            if (event.payload.permission === "camera") {
+              pendingCameraSettingsReturnRef.current = true;
+            }
+            onPermissionRequired?.(event.payload);
+            void openDeviceSettings();
+          } else if (event.payload.permission === "camera" && Platform.OS === "android") {
+            void ensureAndroidCameraPermission().then((status) => {
+              if (status === "granted") {
                 webViewRef.current?.injectJavaScript(buildDispatchCameraPermissionGrantedScript());
               } else {
-                onPermissionRequired?.(event.payload);
+                onPermissionRequired?.({ ...event.payload, status });
               }
             });
           } else {
@@ -311,6 +347,7 @@ export const WebViewEngine = forwardRef<FititWidgetRef, FititWidgetProps>(functi
     },
     [
       dispatchNow,
+      entryUrl,
       failClosed,
       handleAttestationRequest,
       onAnalyticsEvent,

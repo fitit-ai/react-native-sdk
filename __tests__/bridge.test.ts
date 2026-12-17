@@ -5,6 +5,7 @@ import {
   buildDispatchDeviceOrientationScript,
   canDispatchAttestationToken,
   CommandQueue,
+  isSameWidgetOrigin,
   parseComponentEvent,
   serializeCommand,
 } from "../src/engines/webview/bridge.js";
@@ -67,6 +68,15 @@ describe("WebView bridge protocol (V1)", () => {
         eventUrl: undefined,
       }).allowed,
     ).toBe(false);
+  });
+
+  it("verifies same widget origin before allowing privileged host actions", () => {
+    expect(
+      isSameWidgetOrigin("https://cdn.fitit.ai/staging/app.html", "https://cdn.fitit.ai/staging/app.html?a=1"),
+    ).toBe(true);
+    expect(isSameWidgetOrigin("http://localhost:3002/app.html", "http://localhost:3002/app.html")).toBe(true);
+    expect(isSameWidgetOrigin("https://cdn.fitit.ai/staging/app.html", "https://evil.example.com/page")).toBe(false);
+    expect(isSameWidgetOrigin("https://cdn.fitit.ai/staging/app.html", undefined)).toBe(false);
   });
 
   it("parses valid V1 events and rejects malformed or unknown messages", () => {
