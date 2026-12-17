@@ -1,8 +1,25 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockLinkingOpenSettings, mockPermissionsCheck, mockPermissionsRequest } = vi.hoisted(() => ({
+  mockLinkingOpenSettings: vi.fn(),
+  mockPermissionsCheck: vi.fn(),
+  mockPermissionsRequest: vi.fn(),
+}));
 
 vi.mock("react-native", () => ({
   Platform: { OS: "android", Version: 28 },
   Share: { share: vi.fn().mockResolvedValue({ action: "sharedAction" }) },
+  Linking: { openSettings: mockLinkingOpenSettings },
+  PermissionsAndroid: {
+    PERMISSIONS: { CAMERA: "android.permission.CAMERA" },
+    RESULTS: {
+      GRANTED: "granted",
+      DENIED: "denied",
+      NEVER_ASK_AGAIN: "never_ask_again",
+    },
+    check: mockPermissionsCheck,
+    request: mockPermissionsRequest,
+  },
 }));
 
 import { requestAttestationToken } from "../src/shared/attestation.js";
@@ -12,10 +29,18 @@ import {
   resolveReportSdkErrorUrl,
   resolveWidgetUrl,
 } from "../src/shared/config.js";
+import {
+  checkAndroidCameraPermission,
+  ensureAndroidCameraPermission,
+  openDeviceSettings,
+} from "../src/shared/permissions.js";
 import { handleNativeShare } from "../src/shared/share.js";
 import { reportSdkError } from "../src/shared/telemetry.js";
 
 describe("shared SDK utilities", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   it("resolves environment URLs and custom overrides", () => {
     expect(resolveWidgetUrl("production")).toBe("https://cdn.fitit.ai/prod/latest/app.html");
     expect(resolveWidgetUrl("staging")).toBe("https://cdn.fitit.ai/staging/app.html");
@@ -71,5 +96,38 @@ describe("shared SDK utilities", () => {
     expect(parsed.data.context.channel).toBe("app");
     expect(parsed.data.context.platform).toBe("android");
     expect(parsed.data.context.osVersion).toBe("28");
+  });
+
+  it("checks and requests Android camera permissions distinguishing denied vs blocked", async () => {
+    mockPermissionsCheck.mockResolvedValueOnce(true);
+    expect(await checkAndroidCameraPermission()).toBe(true);
+
+    mockPermissionsCheck.mockResolvedValueOnce(true);
+    expect(await ensureAndroidCameraPermission()).toBe("granted");
+    expect(mockPermissionsRequest).not.toHaveBeenCalled();
+
+    mockPermissionsCheck.mockResolvedValueOnce(false);
+    mockPermissionsRequest.mockResolvedValueOnce("granted");
+    expect(await ensureAndroidCameraPermission()).toBe("granted");
+
+    mockPermissionsCheck.mockResolvedValueOnce(false);
+    mockPermissionsRequest.mockResolvedValueOnce("denied");
+    expect(await ensureAndroidCameraPermission()).toBe("denied");
+
+    mockPermissionsCheck.mockResolvedValueOnce(false);
+    mockPermissionsRequest.mockResolvedValueOnce("never_ask_again");
+    expect(await ensureAndroidCameraPermission()).toBe("blocked");
+
+    mockPermissionsCheck.mockRejectedValueOnce(new Error("check failed"));
+    expect(await ensureAndroidCameraPermission()).toBe("denied");
+  });
+
+  it("opens native device settings safely without throwing", async () => {
+    mockLinkingOpenSettings.mockResolvedValueOnce(undefined);
+    expect(await openDeviceSettings()).toBe(true);
+    expect(mockLinkingOpenSettings).toHaveBeenCalledTimes(1);
+
+    mockLinkingOpenSettings.mockRejectedValueOnce(new Error("cannot open settings"));
+    expect(await openDeviceSettings()).toBe(false);
   });
 });

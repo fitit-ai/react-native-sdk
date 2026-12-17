@@ -54,6 +54,16 @@ export function isSecureAttestationOrigin(url: unknown): boolean {
 }
 
 /**
+ * Verifica que el documento emisor pertenezca al mismo origin que la URL configurada del widget.
+ */
+export function isSameWidgetOrigin(entryUrl: string, eventUrl?: string): boolean {
+  const expectedOrigin = extractOrigin(entryUrl);
+  if (!expectedOrigin) return false;
+  const senderOrigin = extractOrigin(eventUrl);
+  return Boolean(senderOrigin && senderOrigin === expectedOrigin);
+}
+
+/**
  * Valida que el documento que solicita attestation corresponda al mismo origin HTTPS
  * configurado para el widget, evitando fugas de tokens sobre HTTP o hacia otros orígenes.
  */
