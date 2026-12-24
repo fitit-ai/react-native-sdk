@@ -1,13 +1,24 @@
 export { FititWidget } from "./FititWidget.js";
+export { FititSellerTools } from "./FititSellerTools.js";
 export {
+  buildSellerToolsMeasureUrl,
   DEFAULT_APP_URLS,
   DEFAULT_HOST_CAPABILITIES,
   DEFAULT_READY_TIMEOUT_MS,
   DEFAULT_REPORT_ERROR_URLS,
+  DEFAULT_SELLER_TOOLS_URLS,
   resolveHostCapabilities,
   resolveReportSdkErrorUrl,
+  resolveSellerToolsUrl,
   resolveWidgetUrl,
+  type SellerToolsUrlParams,
 } from "./shared/config.js";
+export {
+  type FititSellerToolsProps,
+  type FititSellerToolsResult,
+  type SellerToolsSaveTarget,
+  type SellerToolsSizeMeasuredPayload,
+} from "./shared/sellerTypes.js";
 export { requestAttestationToken } from "./shared/attestation.js";
 export { reportSdkError, type ReportSdkErrorInput } from "./shared/telemetry.js";
 export {
