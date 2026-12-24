@@ -82,21 +82,6 @@ export function SellerToolsWebViewEngine(props: FititSellerToolsProps) {
     };
   }, [failClosed]);
 
-  // Fail-closed si el WebView no emite `fitit:ready` dentro del timeout configurado.
-  useEffect(() => {
-    if (!cameraReady || failedClosed) return;
-    readyReceivedRef.current = false;
-    const timer = setTimeout(() => {
-      if (!readyReceivedRef.current) {
-        failClosed({
-          code: "initTimeout",
-          message: `SellerTools did not report ready within ${readyTimeoutMs}ms`,
-        });
-      }
-    }, readyTimeoutMs);
-    return () => clearTimeout(timer);
-  }, [cameraReady, failedClosed, readyTimeoutMs, failClosed]);
-
   const measureUrl = useMemo(
     () =>
       buildSellerToolsMeasureUrl({
@@ -113,6 +98,21 @@ export function SellerToolsWebViewEngine(props: FititSellerToolsProps) {
       }),
     [environment, sellerToolsUrl, storeId, productType, sizes, sellerId, fit, sku, url, target],
   );
+
+  // Fail-closed si el WebView no emite `fitit:ready` dentro del timeout configurado (incluyendo recargas por cambio de URL).
+  useEffect(() => {
+    if (!cameraReady || failedClosed) return;
+    readyReceivedRef.current = false;
+    const timer = setTimeout(() => {
+      if (!readyReceivedRef.current) {
+        failClosed({
+          code: "initTimeout",
+          message: `SellerTools did not report ready within ${readyTimeoutMs}ms`,
+        });
+      }
+    }, readyTimeoutMs);
+    return () => clearTimeout(timer);
+  }, [cameraReady, failedClosed, readyTimeoutMs, measureUrl, failClosed]);
 
   const handleMessage = useCallback((event: WebViewMessageEvent) => {
     const msg = parseSellerToolsMessage(event.nativeEvent.data);

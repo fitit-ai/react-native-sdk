@@ -60,20 +60,23 @@ export interface SellerToolsUrlParams {
 }
 
 /**
- * Construye la URL de `/measure` para `fitit-seller-tools` con los parametros de sesion.
+ * Construye la URL de `/measure` para `fitit-seller-tools` sin depender de `URLSearchParams.set`
+ * (que no esta implementado en React Native 0.72).
  */
 export function buildSellerToolsMeasureUrl(params: SellerToolsUrlParams): string {
-  const base = resolveSellerToolsUrl(params.environment, params.customUrl);
-  const url = new URL("/measure", base);
-  url.searchParams.set("storeId", params.storeId);
-  url.searchParams.set("productType", params.productType);
-  url.searchParams.set("sizes", JSON.stringify(params.sizes));
-  if (params.sellerId) url.searchParams.set("sellerId", params.sellerId);
-  if (params.fit) url.searchParams.set("fit", params.fit);
-  if (params.sku) url.searchParams.set("sku", params.sku);
-  if (params.url) url.searchParams.set("url", params.url);
-  if (params.target) url.searchParams.set("target", params.target);
-  return url.toString();
+  const base = resolveSellerToolsUrl(params.environment, params.customUrl).replace(/\/+$/, "");
+  const entries: Array<[string, string]> = [
+    ["storeId", params.storeId],
+    ["productType", params.productType],
+    ["sizes", JSON.stringify(params.sizes)],
+  ];
+  if (params.sellerId) entries.push(["sellerId", params.sellerId]);
+  if (params.fit) entries.push(["fit", params.fit]);
+  if (params.sku) entries.push(["sku", params.sku]);
+  if (params.url) entries.push(["url", params.url]);
+  if (params.target) entries.push(["target", params.target]);
+  const query = entries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  return `${base}/measure?${query}`;
 }
 
 export function resolveReportSdkErrorUrl(environment: Environment = "production"): string {
