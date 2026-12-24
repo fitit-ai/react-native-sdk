@@ -7,7 +7,7 @@ export const DEFAULT_APP_URLS: Record<Environment, string> = {
 
 export const DEFAULT_SELLER_TOOLS_URLS: Record<Environment, string> = {
   production: "https://seller.fitit.ai",
-  staging: "https://staging.seller.fitit.ai",
+  staging: "https://seller.staging.fitit.ai",
 };
 
 export const DEFAULT_REPORT_ERROR_URLS: Record<Environment, string> = {
